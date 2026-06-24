@@ -1,0 +1,39 @@
+# Cloudflare Pages — Marketing site (`apps/marketing-web`).
+# Repo secrets required: CF_ACCOUNT_ID, CF_API_TOKEN.
+# Set CF_PAGES_PROJECT_NAME to your Cloudflare Pages project name.
+
+name: Deploy marketing-web (Pages)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/marketing-web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-marketing.yml"
+
+concurrency:
+  group: deploy-marketing-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "@agrag-labs/marketing-web" run build
+      - name: Deploy to Cloudflare Pages
+        run: npx wrangler pages deploy apps/marketing-web/.next/standalone --project-name ${{ secrets.CF_PAGES_PROJECT_NAME }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
